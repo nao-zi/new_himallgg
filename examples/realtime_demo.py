@@ -101,14 +101,15 @@ class RealtimeEmotionDetector:
         准备模型输入
         
         注意：这是演示用途的实现，实际应用中应该使用真实的特征提取器
-        来生成文本、音频和视觉特征。此处使用固定随机种子的随机张量
-        是为了确保演示结果的可复现性。
+        来生成文本、音频和视觉特征。此处使用随机张量是为了演示目的。
         """
         batch_size = 1
         seq_len = 1
 
-        # 创建局部随机生成器，确保结果可复现且不影响全局状态
-        generator = torch.Generator().manual_seed(42)
+        # 使用当前时间作为随机种子，确保每次调用生成不同的特征
+        import time
+        seed = int(time.time() * 1000) % 10000
+        generator = torch.Generator().manual_seed(seed)
         
         # 文本特征: (batch_size, seq_len, 1024) - 与训练时保持一致
         text_tensor = torch.randn(batch_size, seq_len, 1024, generator=generator).to(self.device)
