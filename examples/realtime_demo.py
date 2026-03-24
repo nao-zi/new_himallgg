@@ -63,9 +63,11 @@ class RealtimeEmotionDetector:
             model = LGGCN(args)
             print("模型实例创建成功")
             # 加载模型检查点，根据PyTorch版本动态调整参数
-            import torch
-            torch_version = torch.__version__
-            print(f"PyTorch版本: {torch_version}")
+            full_version = torch.__version__
+            # 处理预发布版本，如 '2.0.0+cu118'，只保留版本号部分
+            torch_version = full_version.split('+')[0]
+            print(f"PyTorch完整版本: {full_version}")
+            print(f"PyTorch纯净版本: {torch_version}")
             
             # 检查PyTorch版本是否支持weights_only参数
             major_version, minor_version = map(int, torch_version.split('.')[0:2])
@@ -97,11 +99,17 @@ class RealtimeEmotionDetector:
     def _prepare_input(self, face_image):
         """
         准备模型输入
+        
+        注意：这是演示用途的实现，实际应用中应该使用真实的特征提取器
+        来生成文本、音频和视觉特征。此处使用固定随机种子的随机张量
+        是为了确保演示结果的可复现性。
         """
-        # 生成输入（使用1024维文本特征，与训练时保持一致）
         batch_size = 1
         seq_len = 1
 
+        # 设置固定的随机种子，确保结果可复现
+        torch.manual_seed(42)
+        
         # 文本特征: (batch_size, seq_len, 1024) - 与训练时保持一致
         text_tensor = torch.randn(batch_size, seq_len, 1024).to(self.device)
         text_len_tensor = torch.tensor(
@@ -115,12 +123,10 @@ class RealtimeEmotionDetector:
         visual_tensor = torch.randn(batch_size, seq_len, 342).to(self.device)
 
         # 说话者特征: (batch_size, seq_len)
-        speaker_tensor = torch.randint(
-            0, 2, (batch_size, seq_len)
-        ).to(self.device)
+        speaker_tensor = torch.tensor([[0]], dtype=torch.long).to(self.device)
 
-        # 标签张量: (batch_size)
-        label_tensor = torch.randint(0, 6, (batch_size,)).to(self.device)
+        # 标签张量: (batch_size) - 仅用于模型输入格式，不影响预测结果
+        label_tensor = torch.tensor([0], dtype=torch.long).to(self.device)
 
         input_data = {
             "text_len_tensor": text_len_tensor,
