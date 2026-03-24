@@ -116,15 +116,30 @@ class RealtimeEmotionDetector:
         # 预处理面部图像
         processed_face = self.preprocessor.preprocess_single_face(face_image)
         
-        # 从面部图像中提取简单特征，用于生成输入特征
-        # 计算面部图像的统计特征
-        face_mean = processed_face.mean().item()
-        face_std = processed_face.std().item()
-        face_min = processed_face.min().item()
-        face_max = processed_face.max().item()
+        # 从面部图像中提取稳定的特征，用于生成输入特征
+        # 使用更稳定的哈希方法，避免数值溢出和精度损失
+        # 将面部图像转换为一维向量
+        face_flat = processed_face.view(-1)
+        
+        # 计算面部图像的特征向量，使用更稳定的方式
+        # 1. 计算不同区域的平均值
+        # 将48x48的面部图像分成16个3x3的区域
+        face_resized = processed_face.view(1, 1, 48, 48)
+        # 池化到4x4的特征图
+        pooled = torch.nn.functional.avg_pool2d(face_resized, kernel_size=12, stride=12)
+        pooled_features = pooled.view(-1).tolist()
+        
+        # 2. 计算特征的哈希值，使用简单的累加和取模
+        # 避免使用乘法，减少数值溢出风险
+        face_hash = 0
+        for i, val in enumerate(pooled_features):
+            # 使用加法和位移，生成更均匀的哈希值
+            face_hash += int(val * 100) * (i + 1)
+        
+        # 取模得到一个0-9999之间的哈希值
+        face_hash = abs(face_hash) % 10000
         
         # 基于面部特征生成种子，确保相似的面部生成相似的特征
-        face_hash = int((face_mean * 1000 + face_std * 1000 + face_min * 1000 + face_max * 1000) % 10000)
         seed = self.base_seed + face_hash
         generator = torch.Generator().manual_seed(seed)
         
