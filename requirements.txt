@@ -1,0 +1,44 @@
+# Python基础依赖
+python==3.8.16
+numpy==1.23.5
+pandas==1.5.3
+scipy==1.9.3
+
+# 深度学习框架
+torch==1.12.0+cu116
+torchvision==0.13.0+cu116
+torch-geometric==2.3.0
+pyg-lib==0.1.0+pt112cu116
+torch-scatter==2.1.0+pt112cu116
+torch-sparse==0.6.16+pt112cu116
+torch-cluster==1.6.0+pt112cu116
+torch-spline-conv==1.2.1+pt112cu116
+
+# 自然语言处理
+transformers==4.26.1
+datasets==2.10.1
+
+# 计算机视觉
+opencv-python==4.7.0.72
+Pillow==9.4.0
+
+# 评估和可视化
+scikit-learn==1.2.2
+matplotlib==3.7.1
+seaborn==0.12.2
+
+# 部署相关
+onnx==1.13.0
+onnxruntime==1.14.1
+
+# 其他工具
+tqdm==4.65.0
+colorlog==6.7.0
+
+# 音频处理（可选，用于音频特征提取）
+opensmile==2.4.0
+librosa==0.10.0.post2
+
+# 视频处理（可选，用于视频特征提取）
+pytube==15.0.0
+moviepy==1.0.3
