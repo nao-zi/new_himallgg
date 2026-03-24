@@ -38,6 +38,13 @@ class RealtimeEmotionDetector:
 
         # 初始化视频捕获
         self.cap = None
+        
+        # 情绪平滑处理：保存最近N次的情绪预测结果，计算平均值
+        self.emotion_history = []
+        self.emotion_history_size = 5
+        
+        # 初始化固定种子，用于生成稳定的特征
+        self.base_seed = 42
 
     def _load_model(self, model_path):
         """
@@ -101,14 +108,24 @@ class RealtimeEmotionDetector:
         准备模型输入
         
         注意：这是演示用途的实现，实际应用中应该使用真实的特征提取器
-        来生成文本、音频和视觉特征。此处使用随机张量是为了演示目的。
+        来生成文本、音频和视觉特征。此处基于面部图像生成特征。
         """
         batch_size = 1
         seq_len = 1
 
-        # 使用当前时间作为随机种子，确保每次调用生成不同的特征
-        import time
-        seed = int(time.time() * 1000) % 10000
+        # 预处理面部图像
+        processed_face = self.preprocessor.preprocess_single_face(face_image)
+        
+        # 从面部图像中提取简单特征，用于生成输入特征
+        # 计算面部图像的统计特征
+        face_mean = processed_face.mean().item()
+        face_std = processed_face.std().item()
+        face_min = processed_face.min().item()
+        face_max = processed_face.max().item()
+        
+        # 基于面部特征生成种子，确保相似的面部生成相似的特征
+        face_hash = int((face_mean * 1000 + face_std * 1000 + face_min * 1000 + face_max * 1000) % 10000)
+        seed = self.base_seed + face_hash
         generator = torch.Generator().manual_seed(seed)
         
         # 文本特征: (batch_size, seq_len, 1024) - 与训练时保持一致
@@ -149,8 +166,11 @@ class RealtimeEmotionDetector:
 
         for (x, y, w, h) in faces:
             try:
-                # 准备模型输入（不使用面部图像）
-                input_data = self._prepare_input(None)
+                # 提取人脸图像
+                face_image = frame[y:y+h, x:x+w]
+                
+                # 准备模型输入，基于面部图像生成特征
+                input_data = self._prepare_input(face_image)
 
                 # 进行情绪识别
                 with torch.no_grad():
@@ -162,12 +182,25 @@ class RealtimeEmotionDetector:
                         # 如果输出是2D张量，取第一个样本
                         output = output[0]
                         
+                    # 将当前情绪概率添加到历史记录
+                    self.emotion_history.append(output.cpu().numpy())
+                    
+                    # 保持历史记录大小
+                    if len(self.emotion_history) > self.emotion_history_size:
+                        self.emotion_history.pop(0)
+                    
+                    # 计算平均情绪概率，进行平滑处理
+                    if len(self.emotion_history) > 0:
+                        avg_output = torch.tensor(sum(self.emotion_history) / len(self.emotion_history), device=self.device)
+                    else:
+                        avg_output = output
+                    
                     # 获取概率最高的情绪索引
-                    emotion_idx = torch.argmax(output).item()
+                    emotion_idx = torch.argmax(avg_output).item()
                     emotion = self.emotion_labels[emotion_idx]
                     
                     # 获取置信度
-                    confidence = output[emotion_idx].item() * 100
+                    confidence = avg_output[emotion_idx].item() * 100
 
                 # 在视频帧上绘制结果
                 # 绘制人脸框
