@@ -62,8 +62,19 @@ class RealtimeEmotionDetector:
         try:
             model = LGGCN(args)
             print("模型实例创建成功")
-            # 加载模型检查点，设置weights_only=False以兼容旧模型格式
-            checkpoint = torch.load(model_path, map_location=self.device, weights_only=False)
+            # 加载模型检查点，根据PyTorch版本动态调整参数
+            import torch
+            torch_version = torch.__version__
+            print(f"PyTorch版本: {torch_version}")
+            
+            # 检查PyTorch版本是否支持weights_only参数
+            major_version, minor_version = map(int, torch_version.split('.')[0:2])
+            if major_version > 2 or (major_version == 2 and minor_version >= 6):
+                # 新版本PyTorch，需要显式设置weights_only=False
+                checkpoint = torch.load(model_path, map_location=self.device, weights_only=False)
+            else:
+                # 旧版本PyTorch，不支持weights_only参数
+                checkpoint = torch.load(model_path, map_location=self.device)
             print("检查点加载成功")
             # 提取最佳模型状态
             model_state = checkpoint['best_state']
@@ -188,27 +199,40 @@ class RealtimeEmotionDetector:
             width: 视频宽度
             height: 视频高度
         """
+        print(f"正在打开视频源: {input_source}")
         # 打开视频源
         self.cap = cv2.VideoCapture(input_source)
+        
+        # 检查视频源是否成功打开
+        if not self.cap.isOpened():
+            print(f"无法打开视频源: {input_source}")
+            return
+        print("视频源打开成功")
         
         # 如果是摄像头，设置分辨率
         if isinstance(input_source, int):
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+            print(f"摄像头分辨率设置为: {width}x{height}")
         
         # 获取实际分辨率
         actual_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        print(f"视频分辨率: {actual_width}x{actual_height}")
+        print(f"视频实际分辨率: {actual_width}x{actual_height}")
 
         print("实时情绪检测已启动! 按 'q' 键退出")
+        frame_count = 0
 
         while True:
             # 读取视频帧
             ret, frame = self.cap.read()
             if not ret:
-                print("无法读取视频帧或视频结束")
+                print(f"无法读取视频帧或视频结束，已处理 {frame_count} 帧")
                 break
+            frame_count += 1
+            
+            if frame_count % 10 == 0:
+                print(f"已处理 {frame_count} 帧")
 
             # 检测情绪
             frame_with_results = self.detect_emotion(frame)
@@ -218,12 +242,13 @@ class RealtimeEmotionDetector:
 
             # 按 'q' 键退出
             if cv2.waitKey(1) & 0xFF == ord('q'):
+                print(f"用户按下 'q' 键，退出程序，已处理 {frame_count} 帧")
                 break
 
         # 释放资源
         self.cap.release()
         cv2.destroyAllWindows()
-        print("实时情绪检测已结束")
+        print(f"实时情绪检测已结束，总共处理 {frame_count} 帧")
 
 
 def main():
