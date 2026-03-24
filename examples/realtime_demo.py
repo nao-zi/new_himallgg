@@ -107,20 +107,20 @@ class RealtimeEmotionDetector:
         batch_size = 1
         seq_len = 1
 
-        # 设置固定的随机种子，确保结果可复现
-        torch.manual_seed(42)
+        # 创建局部随机生成器，确保结果可复现且不影响全局状态
+        generator = torch.Generator().manual_seed(42)
         
         # 文本特征: (batch_size, seq_len, 1024) - 与训练时保持一致
-        text_tensor = torch.randn(batch_size, seq_len, 1024).to(self.device)
+        text_tensor = torch.randn(batch_size, seq_len, 1024, generator=generator).to(self.device)
         text_len_tensor = torch.tensor(
             [seq_len], dtype=torch.long
         ).to(self.device)
 
         # 音频特征: (batch_size, seq_len, 1582)
-        audio_tensor = torch.randn(batch_size, seq_len, 1582).to(self.device)
+        audio_tensor = torch.randn(batch_size, seq_len, 1582, generator=generator).to(self.device)
 
         # 视觉特征: (batch_size, seq_len, 342)
-        visual_tensor = torch.randn(batch_size, seq_len, 342).to(self.device)
+        visual_tensor = torch.randn(batch_size, seq_len, 342, generator=generator).to(self.device)
 
         # 说话者特征: (batch_size, seq_len)
         speaker_tensor = torch.tensor([[0]], dtype=torch.long).to(self.device)
