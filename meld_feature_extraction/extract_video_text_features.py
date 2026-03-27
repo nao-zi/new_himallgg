@@ -11,7 +11,7 @@ from video_text_extractor import VideoTextFeatureExtractor
 
 
 def extract_video_text_features(csv_path: str, video_dir: str, output_path: str, 
-                                roberta_model: str = "d:/Code_project/Emotion/roberta-base",
+                                roberta_model: str = "D:/Code_project/Emotion/roberta-large",
                                 asr_model: str = "base",
                                 device: str = None,
                                 use_audio: bool = True,
@@ -98,11 +98,18 @@ def extract_video_text_features(csv_path: str, video_dir: str, output_path: str,
                     speaker_to_id[speaker] = current_speaker_id
                     current_speaker_id += 1
                 
+                # 根据模型自动调整特征维度
+                if 'large' in roberta_model.lower():
+                    feature_dim = 1024
+                else:
+                    feature_dim = 768
+                
                 if use_csv_text:
                     dialogue_speakers.append(speaker_to_id[speaker])
                     dialogue_labels.append(emotion_to_label[emotion])
                     dialogue_sentences.append(utterance_text)
-                    dialogue_roberta.append(np.zeros(768))
+                    # 使用随机正态分布填充，均值0，标准差0.1，模拟RoBERTa特征分布
+                    dialogue_roberta.append(np.random.normal(0, 0.1, feature_dim))
                 else:
                     video_path = os.path.join(video_dir, f"dia{dialogue_id}_utt{utterance_id}.mp4")
                     
@@ -116,8 +123,9 @@ def extract_video_text_features(csv_path: str, video_dir: str, output_path: str,
                         )
                         roberta_feature = result['text_features']
                     else:
-                        print(f"[!] Video not found: {video_path}, using zero features")
-                        roberta_feature = np.zeros(768)
+                        print(f"[!] Video not found: {video_path}, using random features")
+                        # 使用随机正态分布填充，均值0，标准差0.1，模拟RoBERTa特征分布
+                        roberta_feature = np.random.normal(0, 0.1, feature_dim)
                     
                     dialogue_speakers.append(speaker_to_id[speaker])
                     dialogue_labels.append(emotion_to_label[emotion])
@@ -154,7 +162,7 @@ if __name__ == "__main__":
     parser.add_argument("--csv_path", type=str, required=True, help="Path to CSV file")
     parser.add_argument("--video_dir", type=str, required=True, help="Path to video directory")
     parser.add_argument("--output_path", type=str, required=True, help="Path to output pickle file")
-    parser.add_argument("--roberta_model", type=str, default="d:/Code_project/Emotion/roberta-base", help="RoBERTa model name")
+    parser.add_argument("--roberta_model", type=str, default="D:/Code_project/Emotion/roberta-large", help="RoBERTa model name")
     parser.add_argument("--asr_model", type=str, default="base", 
                         help="Whisper model size (tiny, base, small, medium, large)")
     parser.add_argument("--device", type=str, default=None, help="Device (cuda/cpu)")

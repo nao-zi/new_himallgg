@@ -70,7 +70,8 @@ def main(args):
     meld_features1_path = os.path.join(output_dir, "MELD_features1.pkl")
     dev_audio_features_path = os.path.join(output_dir, "dev_audio_features.pkl")
     dev_visual_features_path = os.path.join(output_dir, "dev_visual_features.pkl")
-    roberta_features_path = os.path.join(output_dir, "meld_features_roberta_onlylasthidden.pkl")
+    # 使用更明确的命名，包含模型类型
+    roberta_features_path = os.path.join(output_dir, "meld_features_roberta_large.pkl")
     
     script_dir = os.path.dirname(os.path.abspath(__file__))
     python_cmd = sys.executable

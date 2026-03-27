@@ -108,3 +108,47 @@ logs/
 # Temporary files
 *.tmp
 *.temp
+
+# Generated reports
+dimension_adaptation_report.json
+
+# Project-specific directories
+LOG/
+data/
+save/
+
+# Zero padding refactoring files
+zero_padding_test_results/
+test_zero_padding_refactoring.py
+test_dataset.py
+zero_padding_refactoring_report.md
+zero_padding_refactoring_plan.md
+
+# IDE specific
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+
+# Debug files
+*.log
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Package manager
+node_modules/
+pnpm-lock.yaml
+yarn.lock
+package-lock.json

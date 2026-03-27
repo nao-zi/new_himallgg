@@ -36,11 +36,11 @@ def split(args):
              open('data/meld/MELD_features1.pkl', 'rb'),
              encoding='latin1')
 
-        # 加载RoBERTa特征
+        # 加载RoBERTa特征（使用roberta-large）
         [speakers, labels, roberta1, sentences, train_ids,
          test_ids, valid_ids] = pickle.load(
              open(
-                 'data/meld/meld_features_roberta_onlylasthidden.pkl',
+                 'data/meld/meld_features_roberta_large.pkl',
                  'rb'
              )
          )
@@ -72,12 +72,39 @@ def split(args):
 
     # 创建roberta1的字典映射
     roberta_dict = {}
+    
+    # 动态确定RoBERTa特征维度
+    if len(roberta1) > 0:
+        # 从已加载的特征中获取实际维度
+        roberta_dim = roberta1[0].shape[-1]
+    else:
+        # 根据数据集默认模型类型确定维度
+        if args.dataset == "iemocap":
+            # IEMOCAP默认使用roberta-base（768维）
+            roberta_dim = 768
+        else:
+            # MELD默认使用roberta-large（1024维）
+            roberta_dim = 1024
+    
+    # 计算现有roberta特征的均值和标准差（如果有特征）
+    roberta_mean = None
+    roberta_std = None
+    if len(roberta1) > 0:
+        all_roberta = np.concatenate(roberta1, axis=0)
+        roberta_mean = np.mean(all_roberta, axis=0)
+        roberta_std = np.std(all_roberta, axis=0)
+    
     for i, vid in enumerate(video_ids):
         if i < len(roberta1):
             roberta_dict[vid] = roberta1[i]
         else:
-            # 如果roberta1比video_ids短，使用空特征
-            roberta_dict[vid] = np.zeros((1, 768))
+            # 如果roberta1比video_ids短，使用基于现有特征分布的随机填充
+            if roberta_mean is not None and roberta_std is not None:
+                # 使用基于现有特征分布的随机正态分布生成缺失特征
+                roberta_dict[vid] = np.random.normal(roberta_mean, roberta_std, (1, roberta_dim))
+            else:
+                # 如果没有任何特征，使用随机正态分布
+                roberta_dict[vid] = np.random.normal(0, 0.1, (1, roberta_dim))
 
     # 只处理有效的对话ID
     for vid in tqdm(train_ids, desc="train"):

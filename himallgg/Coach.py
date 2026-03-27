@@ -137,7 +137,29 @@ class Coach:
                     else:
                         data[k] = v.to(self.args.device)
                 y_hat = self.model(data)
-                preds.append(y_hat.detach().to("cpu"))
+                # 将 logits 转换为类别标签
+                # 根据y_hat的维度选择合适的argmax维度
+                if y_hat.dim() == 3:
+                    # 如果是3维张量(batch_size, seq_len, num_classes)，取seq_len维度的均值后再取argmax
+                    # 或者使用其他聚合方式，如max或last
+                    y_hat_avg = torch.mean(y_hat, dim=1)
+                    y_pred = torch.argmax(y_hat_avg, dim=-1)
+                elif y_hat.dim() == 2:
+                    # 如果是2维张量(batch_size, num_classes)，直接取argmax
+                    y_pred = torch.argmax(y_hat, dim=-1)
+                elif y_hat.dim() == 1:
+                    # 如果是1维张量(num_classes)，直接取argmax
+                    y_pred = torch.argmax(y_hat)
+                    # 添加批次维度
+                    y_pred = y_pred.unsqueeze(0)
+                else:
+                    # 对于其他维度，默认取最后一维
+                    y_pred = torch.argmax(y_hat, dim=-1)
+                    # 展平结果，确保是1维或2维张量
+                    if y_pred.dim() > 2:
+                        y_pred = y_pred.view(-1)
+                
+                preds.append(y_pred.detach().to("cpu"))
 
             # Check if we have any valid predictions
             if len(golds) == 0 or len(preds) == 0:

@@ -118,11 +118,8 @@ class FeatureExtractor:
         feature_dim = self.text_feature_dim
         
         # 在实时检测中缺少文本数据，生成基于面部特征的有意义特征
-        # 使用固定的基准特征，添加少量随机噪声以模拟不同情况
-        base_feature = torch.zeros(batch_size, seq_len, feature_dim)
-        # 添加少量随机噪声
-        noise = torch.randn(batch_size, seq_len, feature_dim) * 0.1
-        text_features = base_feature + noise
+        # 使用随机正态分布初始化，均值0，标准差0.1，模拟真实特征分布
+        text_features = torch.randn(batch_size, seq_len, feature_dim) * 0.1
         
         return text_features.to(self.device)
     
@@ -141,11 +138,8 @@ class FeatureExtractor:
         feature_dim = self.audio_feature_dim
         
         # 在实时检测中缺少音频数据，生成基于面部特征的有意义特征
-        # 使用固定的基准特征，添加少量随机噪声以模拟不同情况
-        base_feature = torch.zeros(batch_size, seq_len, feature_dim)
-        # 添加少量随机噪声
-        noise = torch.randn(batch_size, seq_len, feature_dim) * 0.1
-        audio_features = base_feature + noise
+        # 使用随机正态分布初始化，均值0，标准差0.1，模拟真实特征分布
+        audio_features = torch.randn(batch_size, seq_len, feature_dim) * 0.1
         
         return audio_features.to(self.device)
     
@@ -178,11 +172,15 @@ class FeatureExtractor:
         
         # 将HOG特征调整到模型期望的维度
         # 如果HOG特征长度大于期望维度，截断
-        # 如果小于，填充零
+        # 如果小于，使用线性插值填充
         if len(hog_features) > feature_dim:
             processed_features = hog_features[:feature_dim]
+        elif len(hog_features) == feature_dim:
+            processed_features = hog_features
         else:
-            processed_features = np.pad(hog_features, (0, feature_dim - len(hog_features)), 'constant')
+            # 使用线性插值填充，保持数据分布特性
+            indices = np.linspace(0, len(hog_features) - 1, feature_dim)
+            processed_features = np.interp(indices, np.arange(len(hog_features)), hog_features)
         
         # 转换为张量并调整形状
         visual_features = torch.from_numpy(processed_features).float()

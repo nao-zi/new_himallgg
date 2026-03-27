@@ -49,7 +49,7 @@ class IEMOCAPConfig:
         
         # Text configuration
         self.text = {
-            'model_name': 'roberta-base',
+            'model_name': 'D:/Code_project/Emotion/roberta-large',
             'max_length': 128,
             'batch_size': 32,
             'device': 'cuda' if os.environ.get('CUDA_VISIBLE_DEVICES') else 'cpu'

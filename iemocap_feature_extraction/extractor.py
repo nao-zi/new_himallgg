@@ -217,8 +217,9 @@ class IEMOCAPFeatureExtractor:
                             face_roi = cv2.resize(face_roi, (48, 48))
                             face_features = face_roi.flatten()[:self.config.visual['feature_dim']]
                         else:
-                            # No face detected, use zero vector
-                            face_features = np.zeros(self.config.visual['feature_dim'])
+                            # No face detected, use random normal distribution to simulate face features
+                            # Mean 128, std 64 to simulate grayscale image distribution
+                            face_features = np.random.normal(128, 64, self.config.visual['feature_dim']).astype(np.uint8)
                     else:
                         # Simple frame features if no face detector
                         resized = cv2.resize(gray, (30, 30))
@@ -436,9 +437,26 @@ class IEMOCAPFeatureExtractor:
             # Add to combined features
             combined['video_speakers'][segment] = [speaker_id]
             combined['video_labels'][segment] = [label]
-            combined['video_text'][segment] = [text_feat] if text_feat is not None else [np.zeros((1, 768))]
-            combined['video_audio'][segment] = [audio_feat] if audio_feat is not None else [np.zeros((1, self.config.audio['n_mfcc']))]
-            combined['video_visual'][segment] = [visual_feat] if visual_feat is not None else [np.zeros((1, self.config.visual['feature_dim']))]
+            
+            # Use smart filling for missing features
+            if text_feat is not None:
+                combined['video_text'][segment] = [text_feat]
+            else:
+                # Use random normal distribution to simulate text features, mean 0, std 0.1
+                combined['video_text'][segment] = [np.random.normal(0, 0.1, (1, 768))]
+            
+            if audio_feat is not None:
+                combined['video_audio'][segment] = [audio_feat]
+            else:
+                # Use random normal distribution to simulate audio features, mean -20, std 10 (MFCC typical range)
+                combined['video_audio'][segment] = [np.random.normal(-20, 10, (1, self.config.audio['n_mfcc']))]
+            
+            if visual_feat is not None:
+                combined['video_visual'][segment] = [visual_feat]
+            else:
+                # Use random normal distribution to simulate visual features, mean 128, std 64 (grayscale image)
+                combined['video_visual'][segment] = [np.random.normal(128, 64, (1, self.config.visual['feature_dim'])).astype(np.uint8)]
+            
             combined['video_sentence'][segment] = [metadata[session]['transcriptions'].get(segment_id, '')]
         
         return combined
